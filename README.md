@@ -39,4 +39,4 @@ python .\tools\test_helper.py
 
 ## 许可
 
-AGPL-3.0-or-later，见 `LICENSE`。
+Apache-2.0，见 `LICENSE`。
