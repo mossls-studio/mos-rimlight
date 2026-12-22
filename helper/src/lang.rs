@@ -99,12 +99,23 @@ fn from_code(code: &str) -> Option<Lang> {
 }
 
 fn suite_config() -> Option<PathBuf> {
-    let appdata = std::env::var_os("APPDATA")?;
-    Some(
-        PathBuf::from(appdata)
-            .join("EffectCraft")
-            .join("mos-suite.json"),
-    )
+    let candidates = [
+        std::env::var_os("EFFECTCRAFT_HELPER_STATE_DIR").map(PathBuf::from),
+        std::env::var_os("EFFECTCRAFT_CONFIG_DIR").map(PathBuf::from),
+        std::env::var_os("APPDATA").map(|p| PathBuf::from(p).join("EffectCraft")),
+        std::env::var_os("XDG_CONFIG_HOME").map(|p| PathBuf::from(p).join("effectcraft")),
+        std::env::var_os("HOME").map(|p| PathBuf::from(p).join(".config").join("effectcraft")),
+        std::env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().and_then(|d| d.parent()).map(PathBuf::from)),
+    ];
+    for dir in candidates.into_iter().flatten() {
+        let cfg = dir.join("mos-suite.json");
+        if cfg.is_file() {
+            return Some(cfg);
+        }
+    }
+    None
 }
 
 pub fn code(lang: Lang) -> &'static str {
