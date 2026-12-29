@@ -22,27 +22,26 @@ use std::thread;
 pub const I_LIGHT_ANGLE: usize = 0;
 pub const I_EDGE_DISTANCE: usize = 1;
 pub const I_RIM_EXPOSURE: usize = 2;
-pub const I_BASE_EXPOSURE: usize = 3;
+pub const I_RIM_GAMMA: usize = 3;
+pub const I_RIM_TINT_MIX: usize = 4;
+pub const I_RIM_COLOR_R: usize = 5;
+pub const I_RIM_COLOR_G: usize = 6;
+pub const I_RIM_COLOR_B: usize = 7;
+#[allow(dead_code)]
+pub const I_RIM_COLOR_A: usize = 8;
+pub const I_RIM_OPACITY: usize = 9;
 
-pub const I_TILE_MODE: usize = 4;
-pub const I_OFFSET_MODE: usize = 5;
-pub const I_OFFSET_X: usize = 6;
-pub const I_OFFSET_Y: usize = 7;
-pub const I_MASK_SCALE: usize = 8;
-pub const I_MASK_FEATHER: usize = 9;
-pub const I_MASK_CHOKE: usize = 10;
-
+pub const I_BASE_EXPOSURE: usize = 10;
 pub const I_BASE_OFFSET: usize = 11;
 pub const I_BASE_GAMMA: usize = 12;
 
-pub const I_RIM_GAMMA: usize = 13;
-pub const I_RIM_TINT_MIX: usize = 14;
-pub const I_RIM_COLOR_R: usize = 15;
-pub const I_RIM_COLOR_G: usize = 16;
-pub const I_RIM_COLOR_B: usize = 17;
-#[allow(dead_code)]
-pub const I_RIM_COLOR_A: usize = 18;
-pub const I_RIM_OPACITY: usize = 19;
+pub const I_TILE_MODE: usize = 13;
+pub const I_OFFSET_MODE: usize = 14;
+pub const I_MASK_SCALE: usize = 15;
+pub const I_MASK_FEATHER: usize = 16;
+pub const I_MASK_CHOKE: usize = 17;
+pub const I_OFFSET_X: usize = 18;
+pub const I_OFFSET_Y: usize = 19;
 
 pub const I_OVERLAY_ENABLE: usize = 20;
 pub const I_OVERLAY_TYPE: usize = 21;
@@ -114,30 +113,28 @@ pub fn manifest() -> serde_json::Value {
         "author": "MOSSLS",
         "description": "传统 2D 偏移边缘打光插件：通过镜像拼贴偏移遮罩提取受光边缘（杜绝画面边界穿帮），支持原图层曝光压暗、发光层之下叠加黑白渐变或四色渐变、边缘高光曝光提亮，以及高速独立发光开关。",
         "params": [
-            // Top-level main controls
-            {"id": "light_angle", "name": "光照角度", "type": "angle", "default": 120},
-            {"id": "edge_distance", "name": "边缘厚度 px", "type": "slider", "default": 18, "min": 0, "max": 200, "sliderMax": 80, "decimals": 1},
-            {"id": "rim_exposure", "name": "边缘曝光 (EV)", "type": "slider", "default": 2.5, "min": -6, "max": 10, "sliderMin": -2, "sliderMax": 6, "decimals": 2},
-            {"id": "base_exposure", "name": "原图层曝光 (EV)", "type": "slider", "default": -1.5, "min": -8, "max": 4, "sliderMin": -5, "sliderMax": 2, "decimals": 2},
+            // Rim Light
+            {"id": "light_angle", "name": "光照角度", "type": "angle", "default": 120, "group": "边缘光"},
+            {"id": "edge_distance", "name": "边缘厚度 px", "type": "slider", "default": 18, "min": 0, "max": 200, "sliderMax": 80, "decimals": 1, "group": "边缘光"},
+            {"id": "rim_exposure", "name": "边缘曝光 (EV)", "type": "slider", "default": 2.5, "min": -6, "max": 10, "sliderMin": -2, "sliderMax": 6, "decimals": 2, "group": "边缘光"},
+            {"id": "rim_gamma", "name": "边缘伽马", "type": "slider", "default": 1.0, "min": 0.1, "max": 4.0, "sliderMax": 2.5, "decimals": 2, "group": "边缘光"},
+            {"id": "rim_tint_mix", "name": "边缘染色 %", "type": "slider", "default": 0, "min": 0, "max": 100, "decimals": 1, "group": "边缘光"},
+            {"id": "rim_color", "name": "边缘颜色", "type": "color", "default": [1.0, 0.95, 0.85, 1.0], "group": "边缘光"},
+            {"id": "rim_opacity", "name": "边缘不透明度 %", "type": "slider", "default": 100, "min": 0, "max": 100, "decimals": 1, "group": "边缘光"},
+
+            // Base Exposure
+            {"id": "base_exposure", "name": "原图层曝光 (EV)", "type": "slider", "default": -1.5, "min": -8, "max": 4, "sliderMin": -5, "sliderMax": 2, "decimals": 2, "group": "原图层曝光"},
+            {"id": "base_offset", "name": "原图层偏移", "type": "slider", "default": 0, "min": -0.5, "max": 0.5, "decimals": 3, "group": "原图层曝光"},
+            {"id": "base_gamma", "name": "原图层伽马", "type": "slider", "default": 1.0, "min": 0.1, "max": 4.0, "sliderMax": 2.5, "decimals": 2, "group": "原图层曝光"},
 
             // Matte & Tiling
             {"id": "tile_mode", "name": "拼贴模式", "type": "popup", "options": ["镜像边缘 (Mirror)", "边缘延展 (Clamp)", "平铺重复 (Repeat)", "关闭拼贴 (None)"], "default": 0, "group": "遮罩与拼贴"},
             {"id": "offset_mode", "name": "偏移方式", "type": "popup", "options": ["角度 + 距离", "手动 X / Y 偏移"], "default": 0, "group": "遮罩与拼贴"},
-            {"id": "offset_x", "name": "遮罩 X 偏移 px", "type": "slider", "default": 8, "min": -200, "max": 200, "sliderMin": -60, "sliderMax": 60, "decimals": 1, "group": "遮罩与拼贴/手动偏移"},
-            {"id": "offset_y", "name": "遮罩 Y 偏移 px", "type": "slider", "default": -16, "min": -200, "max": 200, "sliderMin": -60, "sliderMax": 60, "decimals": 1, "group": "遮罩与拼贴/手动偏移"},
             {"id": "mask_scale", "name": "遮罩缩放 %", "type": "slider", "default": 100, "min": 20, "max": 300, "sliderMin": 80, "sliderMax": 120, "decimals": 1, "group": "遮罩与拼贴"},
             {"id": "mask_feather", "name": "遮罩羽化 px", "type": "slider", "default": 0, "min": 0, "max": 40, "sliderMax": 15, "decimals": 1, "group": "遮罩与拼贴"},
             {"id": "mask_choke", "name": "遮罩收缩 %", "type": "slider", "default": 0, "min": -100, "max": 100, "decimals": 1, "group": "遮罩与拼贴"},
-
-            // Base Exposure
-            {"id": "base_offset", "name": "原图层偏移", "type": "slider", "default": 0, "min": -0.5, "max": 0.5, "decimals": 3, "group": "原图层曝光"},
-            {"id": "base_gamma", "name": "原图层伽马", "type": "slider", "default": 1.0, "min": 0.1, "max": 4.0, "sliderMax": 2.5, "decimals": 2, "group": "原图层曝光"},
-
-            // Rim Light Color
-            {"id": "rim_gamma", "name": "边缘伽马", "type": "slider", "default": 1.0, "min": 0.1, "max": 4.0, "sliderMax": 2.5, "decimals": 2, "group": "边缘光色彩"},
-            {"id": "rim_tint_mix", "name": "边缘染色 %", "type": "slider", "default": 0, "min": 0, "max": 100, "decimals": 1, "group": "边缘光色彩"},
-            {"id": "rim_color", "name": "边缘颜色", "type": "color", "default": [1.0, 0.95, 0.85, 1.0], "group": "边缘光色彩"},
-            {"id": "rim_opacity", "name": "边缘不透明度 %", "type": "slider", "default": 100, "min": 0, "max": 100, "decimals": 1, "group": "边缘光色彩"},
+            {"id": "offset_x", "name": "遮罩 X 偏移 px", "type": "slider", "default": 8, "min": -200, "max": 200, "sliderMin": -60, "sliderMax": 60, "decimals": 1, "group": "遮罩与拼贴/手动偏移"},
+            {"id": "offset_y", "name": "遮罩 Y 偏移 px", "type": "slider", "default": -16, "min": -200, "max": 200, "sliderMin": -60, "sliderMax": 60, "decimals": 1, "group": "遮罩与拼贴/手动偏移"},
 
             // Under-Glow Gradient Overlay (strictly beneath rim & glow layer)
             {"id": "overlay_enable", "name": "启用渐变叠加", "type": "checkbox", "default": false, "group": "中层渐变叠加"},
@@ -864,4 +861,80 @@ pub fn render(
     });
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    #[test]
+    fn manifest_groups_are_contiguous_and_flat_indices_match() {
+        let m = manifest();
+        let params = m["params"].as_array().unwrap();
+        let mut seen_groups = Vec::<String>::new();
+        let mut pos = HashMap::<String, usize>::new();
+        let mut offset = 0usize;
+        for p in params {
+            let id = p["id"].as_str().unwrap().to_string();
+            let grp = p["group"].as_str().expect("every param has group").to_string();
+            if seen_groups.last().map(String::as_str) != Some(grp.as_str()) {
+                assert!(!seen_groups.contains(&grp), "split group: {grp}");
+                seen_groups.push(grp);
+            }
+            pos.insert(id, offset);
+            match p["type"].as_str().unwrap() {
+                "point" => offset += 2,
+                "color" => offset += 4,
+                "text" | "hidden" | "customui" => {}
+                _ => offset += 1,
+            }
+        }
+        assert_eq!(offset, 67);
+        assert_eq!(params.last().unwrap()["id"], "mix");
+        assert_eq!(seen_groups.last().map(String::as_str), Some("输出"));
+        assert_eq!(pos["light_angle"], I_LIGHT_ANGLE);
+        assert_eq!(pos["edge_distance"], I_EDGE_DISTANCE);
+        assert_eq!(pos["rim_exposure"], I_RIM_EXPOSURE);
+        assert_eq!(pos["rim_gamma"], I_RIM_GAMMA);
+        assert_eq!(pos["rim_tint_mix"], I_RIM_TINT_MIX);
+        assert_eq!(pos["rim_color"], I_RIM_COLOR_R);
+        assert_eq!(pos["rim_opacity"], I_RIM_OPACITY);
+        assert_eq!(pos["base_exposure"], I_BASE_EXPOSURE);
+        assert_eq!(pos["base_offset"], I_BASE_OFFSET);
+        assert_eq!(pos["base_gamma"], I_BASE_GAMMA);
+        assert_eq!(pos["tile_mode"], I_TILE_MODE);
+        assert_eq!(pos["offset_mode"], I_OFFSET_MODE);
+        assert_eq!(pos["mask_scale"], I_MASK_SCALE);
+        assert_eq!(pos["mask_feather"], I_MASK_FEATHER);
+        assert_eq!(pos["mask_choke"], I_MASK_CHOKE);
+        assert_eq!(pos["offset_x"], I_OFFSET_X);
+        assert_eq!(pos["offset_y"], I_OFFSET_Y);
+        assert_eq!(pos["overlay_enable"], I_OVERLAY_ENABLE);
+        assert_eq!(pos["overlay_type"], I_OVERLAY_TYPE);
+        assert_eq!(pos["overlay_blend"], I_OVERLAY_BLEND);
+        assert_eq!(pos["overlay_opacity"], I_OVERLAY_OPACITY);
+        assert_eq!(pos["bw_start"], I_BW_START_X);
+        assert_eq!(pos["bw_end"], I_BW_END_X);
+        assert_eq!(pos["bw_shape"], I_BW_SHAPE);
+        assert_eq!(pos["bw_invert"], I_BW_INVERT);
+        assert_eq!(pos["c4_p1"], I_C4_P1_X);
+        assert_eq!(pos["c4_col1"], I_C4_COL1_R);
+        assert_eq!(pos["c4_p2"], I_C4_P2_X);
+        assert_eq!(pos["c4_col2"], I_C4_COL2_R);
+        assert_eq!(pos["c4_p3"], I_C4_P3_X);
+        assert_eq!(pos["c4_col3"], I_C4_COL3_R);
+        assert_eq!(pos["c4_p4"], I_C4_P4_X);
+        assert_eq!(pos["c4_col4"], I_C4_COL4_R);
+        assert_eq!(pos["c4_blend"], I_C4_BLEND);
+        assert_eq!(pos["glow_enable"], I_GLOW_ENABLE);
+        assert_eq!(pos["glow_threshold"], I_GLOW_THRESHOLD);
+        assert_eq!(pos["glow_radius"], I_GLOW_RADIUS);
+        assert_eq!(pos["glow_intensity"], I_GLOW_INTENSITY);
+        assert_eq!(pos["glow_outside"], I_GLOW_OUTSIDE);
+        assert_eq!(pos["glow_tint_mix"], I_GLOW_TINT_MIX);
+        assert_eq!(pos["glow_color"], I_GLOW_COLOR_R);
+        assert_eq!(pos["output_mode"], I_OUTPUT_MODE);
+        assert_eq!(pos["mix"], I_MIX);
+    }
 }

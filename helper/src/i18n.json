@@ -12,10 +12,10 @@
     "en": "Classic 2D offset rim light effect: extracts lit edges with a tiled offset alpha matte (preventing frame-edge leaks), base layer exposure, under-glow B&W or 4-color gradient overlay, rim exposure/tint, and fast padded glow switch."
   },
   "groups": {
+    "边缘光": { "zh": "边缘光", "en": "Rim Light" },
+    "原图层曝光": { "zh": "原图层曝光", "en": "Base Exposure" },
     "遮罩与拼贴": { "zh": "遮罩与拼贴", "en": "Matte & Tiling" },
     "手动偏移": { "zh": "手动偏移", "en": "Manual Offset" },
-    "原图层曝光": { "zh": "原图层曝光", "en": "Base Exposure" },
-    "边缘光色彩": { "zh": "边缘光色彩", "en": "Rim Light Color" },
     "中层渐变叠加": { "zh": "中层渐变叠加", "en": "Under-Glow Gradient" },
     "黑白渐变": { "zh": "黑白渐变", "en": "B&W Gradient" },
     "四色渐变": { "zh": "四色渐变", "en": "4-Color Gradient" },
